@@ -1881,3 +1881,9 @@ select:focus {
 .reference-text { padding:18px; overflow:auto; white-space:pre-wrap; line-height:1.65; font-family:Georgia,serif; flex:1; min-height:0; }
 .original-passage-panel.maximized { width:min(1000px,calc(100vw - 44px)); height:78vh; }
 @media(max-width:650px) { .final-task-fields { grid-template-columns:1fr; } .original-passage-panel { width:calc(100vw - 32px); right:16px; height:45vh; } .original-passage-panel.maximized { width:calc(100vw - 32px); height:78vh; } }
+
+.session-actions .nickname-toggle:has(input:checked) {
+  background: #e2f8eb;
+  border-color: var(--green);
+  color: #134830;
+}
