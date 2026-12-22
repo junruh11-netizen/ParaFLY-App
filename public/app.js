@@ -104,12 +104,14 @@ function go(path) {
 }
 window.onpopstate = render;
 
+const practicePassage = "The school can offer a 5:30 p.m. bus on Tuesdays and Thursdays. Each trip needs at least ten riders. Eighteen students signed up for Tuesday and eight for Thursday.";
+const writingChecks = () => `<details class="fly-check"><summary>ParaFLY Check · What makes a strong response?</summary>${criteriaGuide()}</details>`;
 async function create() {
   const config = await api("/config").catch(() => ({
     aiFactCheckAvailable: false,
   }));
   setPage(
-    `<div class="setup-heading"><a class="back-link" href="/">← Home</a><h1>New session</h1><p class="muted">Paste a short passage. Add another only when your class is ready for another rep.</p></div><form id="form"><div class="card"><div class="field"><label for="activityTitle">Session title</label><input id="activityTitle" name="title" required maxlength="120" placeholder="e.g. The Declaration in Our Own Words"></div><div class="preset-row"><button type="button" class="preset active" data-preset="first">First Rep <small>1 passage</small></button><button type="button" class="preset" data-preset="standard">Standard ParaFLY <small>3 passages</small></button></div></div><div class="card"><div class="row heading-row"><div><h2>Passages</h2><p class="muted">Students see one passage at a time.</p></div><button type="button" class="btn secondary" id="addPassage">+ Add passage</button></div><div id="passages"></div></div><section class="card final-task-setup"><h2>Final paragraph</h2><div class="final-task-fields"><div class="field"><label for="paragraphType">Paragraph type</label><select id="paragraphType" name="paragraphType">${paragraphOptions.map(([value,label])=>`<option value="${value}">${esc(label)}</option>`).join("")}</select></div><div class="field"><label for="perspective">Perspective</label><select id="perspective" name="perspective">${perspectiveOptions.map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></div></div><div class="field" id="finalPromptField"><label for="finalPrompt">Final paragraph prompt (optional)</label><textarea id="finalPrompt" name="finalPrompt" maxlength="1000"></textarea></div><label class="nickname-toggle"><input id="dbqEnabled" name="dbqEnabled" type="checkbox"><span class="toggle-track"></span><b>DBQ</b></label><div class="field" id="dbqQuestionField" hidden><label for="dbqQuestion">DBQ question (required)</label><textarea id="dbqQuestion" name="dbqQuestion" maxlength="1000" disabled></textarea></div></section><details class="card advanced"><summary>More options <span>Directions, word limit${config.aiFactCheckAvailable ? ", AI" : ""}</span></summary><div class="field"><label for="directions">Directions for students</label><textarea id="directions" name="directions" maxlength="500" placeholder="Keep the meaning, but change the wording and sentence structure."></textarea></div><input id="seconds" name="seconds" type="hidden" value="60"><div class="field"><label for="words">Maximum words</label><input id="words" name="words" type="number" min="5" max="500" placeholder="No limit"></div>${config.aiFactCheckAvailable ? '<label class="confirm"><input name="aiFactCheck" type="checkbox"> Use optional AI Fact Check for the final summary</label>' : ""}</details><div class="setup-summary"><b>Students will complete:</b> <span id="setupSummary">1 passage · class review and vote · final summary with 3+ facts</span></div><div class="row create-actions"><button type="button" class="btn secondary" id="previewStudent">Preview student view</button><button class="btn orange large">Create session</button></div><p id="err"></p></form><dialog id="previewDialog" class="app-dialog"><button class="dialog-close" id="closePreview" aria-label="Close">×</button><span class="pill">STUDENT PREVIEW</span><h2>Read & say it your way</h2><div class="preview-content" id="previewContent"></div><p class="muted">Preview only — nothing here is saved.</p></dialog>`,
+    `<div class="setup-heading"><a class="back-link" href="/">← Home</a><div class="fly-line"><h1>Start ParaFLY</h1><button type="button" id="tryBus" class="btn secondary">Try the late bus example</button></div><p class="muted">Students rewrite a passage, compare responses and write a final paragraph.</p></div><form id="form" class="fly-setup"><div class="card fly-start"><div class="field"><label for="activityTitle">Session title</label><input id="activityTitle" name="title" required maxlength="120" placeholder="e.g. The Declaration in Our Own Words"></div><div class="preset-row"><button type="button" class="preset active" data-preset="first">1 passage</button><button type="button" class="preset" data-preset="standard">3 passages</button></div></div><div class="card"><div class="row heading-row"><div><h2>Passages</h2><p class="muted">Students see one passage at a time.</p></div><button type="button" class="btn secondary" id="addPassage">+ Add passage</button></div><div id="passages"></div></div><details class="card final-task-setup"><summary>Final paragraph <span id="taskChoice">Summary</span></summary><div class="final-task-fields"><div class="field"><label for="paragraphType">Paragraph type</label><select id="paragraphType" name="paragraphType">${paragraphOptions.map(([value,label])=>`<option value="${value}">${esc(label)}</option>`).join("")}</select></div><div class="field"><label for="perspective">Perspective</label><select id="perspective" name="perspective">${perspectiveOptions.map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></div></div><div class="field" id="finalPromptField"><label for="finalPrompt">Final paragraph prompt (optional)</label><textarea id="finalPrompt" name="finalPrompt" maxlength="1000"></textarea></div><label class="nickname-toggle"><input id="dbqEnabled" name="dbqEnabled" type="checkbox"><span class="toggle-track"></span><b>DBQ</b></label><div class="field" id="dbqQuestionField" hidden><label for="dbqQuestion">DBQ question (required)</label><textarea id="dbqQuestion" name="dbqQuestion" maxlength="1000" disabled></textarea></div></details><details class="card advanced"><summary>More options <span>Directions, word limit${config.aiFactCheckAvailable ? ", AI" : ""}</span></summary><div class="field"><label for="directions">Directions for students</label><textarea id="directions" name="directions" maxlength="500" placeholder="Keep the meaning, but change the wording and sentence structure."></textarea></div><input id="seconds" name="seconds" type="hidden" value="60"><div class="field"><label for="words">Maximum words</label><input id="words" name="words" type="number" min="5" max="500" placeholder="No limit"></div>${config.aiFactCheckAvailable ? '<label class="confirm"><input name="aiFactCheck" type="checkbox"> Use optional AI Fact Check for the final summary</label>' : ""}</details><div class="setup-summary"><b>Students will complete:</b> <span id="setupSummary">1 passage · class review and vote · final summary with 3+ facts</span></div><div class="row create-actions"><button type="button" class="btn secondary" id="previewStudent">Preview student view</button><button class="btn orange large">Create session</button></div><p id="err"></p></form><dialog id="previewDialog" class="app-dialog"><button class="dialog-close" id="closePreview" aria-label="Close">×</button><span class="pill">STUDENT PREVIEW</span><h2>Read & say it your way</h2><div class="preview-content" id="previewContent"></div><p class="muted">Preview only — nothing here is saved.</p></dialog>`,
   );
   const formEl = byId("form"),
     errEl = byId("err"),
@@ -125,7 +127,11 @@ async function create() {
     byId("paragraphType").disabled = enabled;
     byId("finalPromptField").hidden = enabled;
     byId("finalPrompt").disabled = enabled;
-    summaryEl.textContent = `${passageCount} passage${passageCount===1 ? "" : "s"} · class review and vote after each · ${taskLabel(setupTask())}`;
+    byId("taskChoice").textContent=taskLabel(setupTask());
+    const task = byId("dbqQuestion").closest("details");
+    byId("dbqQuestion").oninvalid = () => {task.open=true;};
+    byId("words").oninvalid = () => {byId("words").closest("details").open=true;};
+    summaryEl.textContent = `${passageCount} passage${passageCount===1 ? "" : "s"} · class vote with 6 scored responses · ${taskLabel(setupTask())}`;
   };
   for (const id of ["dbqEnabled","paragraphType","perspective"]) byId(id).onchange=updateTask;
   updateTask();
@@ -138,6 +144,11 @@ async function create() {
         `<div class="passage-entry"><div class="row heading-row"><label for="passage${i + 1}">Passage ${i + 1}</label>${i ? `<button type="button" class="text-button remove-passage" data-index="${i}">Remove</button>` : ""}</div><textarea id="passage${i + 1}" name="passage" ${i ? "" : "required"} maxlength="5000" placeholder="Paste passage ${i + 1} here...">${esc(old[i] || "")}</textarea></div>`,
     ).join("");
     byId("addPassage").disabled = passageCount >= 3;
+    document.querySelectorAll("[data-preset]").forEach(b=>{
+      const selected = passageCount === (b.dataset.preset === "standard" ? 3 : 1);
+      b.classList.toggle("active",selected);
+      b.setAttribute("aria-pressed",String(selected));
+    });
     updateTask();
     document.querySelectorAll(".remove-passage").forEach(
       (b) =>
@@ -161,6 +172,7 @@ async function create() {
   document.querySelectorAll("[data-preset]").forEach(
     (b) =>
       (b.onclick = () => {
+        if(b.dataset.preset==="first" && [...passagesEl.querySelectorAll("textarea")].slice(1).some(x=>x.value.trim()) && !confirm("Remove the additional passages?")) return;
         document
           .querySelectorAll("[data-preset]")
           .forEach((x) => x.classList.remove("active"));
@@ -169,13 +181,24 @@ async function create() {
         renderPassages();
       }),
   );
+  byId("tryBus").onclick = () => {
+    if ((byId("activityTitle").value.trim() || [...formEl.querySelectorAll("textarea, input[type=number]")].some(x=>x.value.trim()) || byId("dbqEnabled").checked)
+        && !confirm("Replace the current setup with a fictional late bus lesson?")) return;
+    formEl.reset();
+    byId("activityTitle").value="Should we add a late bus after practice?";
+    passageCount=1;
+    renderPassages([practicePassage]);
+    byId("directions").value="Keep the days, time, rider counts and minimum for each trip accurate. Change the wording and structure.";
+    byId("finalPrompt").value="Use at least three facts to explain which trip meets the minimum and why.";
+    updateTask();
+  };
   const previewDialog = byId("previewDialog");
   byId("previewStudent").onclick = () => {
     const passage =
       formEl.querySelector('[name="passage"]')?.value.trim() ||
       "Your first passage will appear here.";
     byId("previewContent").innerHTML =
-      ` ${dbqBanner(setupTask())}<div class="passage">${esc(passage)}</div>${criteriaGuide()}<textarea placeholder="Keep the meaning. Change the wording and sentence structure."></textarea><button class="btn orange" type="button">Submit response</button>`;
+      ` ${dbqBanner(setupTask())}<div class="passage">${esc(passage)}</div><p>${esc(byId("directions").value || "Keep the meaning. Change the wording and sentence structure.")}</p>${byId("words").value ? `<b>Maximum ${esc(byId("words").value)} words</b>` : ""}${writingChecks()}<textarea aria-label="Practice response" placeholder="Write your ParaFLY here…"></textarea>`;
     previewDialog.showModal();
   };
   byId("closePreview").onclick = () => previewDialog.close();
@@ -1153,11 +1176,11 @@ async function studentPageV3(id) {
       const timer = `<div class="student-live-timer" id="studentTimer" hidden><span>${r.phase === "voting" ? "VOTING TIME" : "TIME"}</span><div class="timer">--:--</div></div>`;
       let body = "";
       if (r.phase === "lobby")
-        body = `<div class="card"><span class="pill">YOU’RE IN</span><h2>Welcome, ${esc(s.student.nickname)}.</h2><p>Waiting for your teacher to begin.</p>${criteriaGuide()}</div>`;
+        body = `<div class="card"><span class="pill">YOU’RE IN</span><h2>Welcome, ${esc(s.student.nickname)}.</h2><p>Your passage will open automatically when your teacher starts. Read it, then rewrite it in your own words. Keep the facts and meaning.</p>${writingChecks()}</div>`;
       if (r.phase === "writing")
-        body = `${timer}<div class="grid two student-work"><div class="card source-card"><span class="section-label">SOURCE PASSAGE</span><h2>Read</h2><div class="passage">${esc(s.paragraph)}</div></div><div class="card writing-card"><span class="section-label">YOUR RESPONSE</span><h2>ParaFLY</h2>${criteriaGuide()}${mine ? `<span class="saved-check">✓ Sent to your teacher</span><div class="response selected"><p>${esc(mine.response_text)}</p></div><button class="btn secondary" id="unsubmitResponse">Unsubmit &amp; edit</button>` : `<form id="responseForm"><textarea id="answer" required maxlength="5000" placeholder="Write your ParaFLY here..."></textarea><p id="err"></p><button class="btn orange wide-action">Send my ParaFLY</button></form>`}</div></div>${scoreNotice}`;
+        body = `${timer}<div class="grid two student-work"><div class="card source-card"><span class="section-label">SOURCE PASSAGE</span><h2>Read</h2><div class="passage">${esc(s.paragraph)}</div></div><div class="card writing-card"><span class="section-label">YOUR RESPONSE</span><h2>Say it your way</h2><p>${esc(r.directions || "Keep the facts and meaning. Change the wording and sentence structure.")}</p>${writingChecks()}${mine ? `<span class="saved-check">✓ Sent to your teacher</span><div class="response selected"><p>${esc(mine.response_text)}</p></div><button class="btn secondary" id="unsubmitResponse">Unsubmit &amp; edit</button>` : `<form id="responseForm"><textarea id="answer" aria-label="Your ParaFLY" aria-describedby="wordCount" required maxlength="5000" placeholder="Write your ParaFLY here..."></textarea><output id="wordCount" class="muted"></output><p id="err"></p><button class="btn orange wide-action">Send my ParaFLY</button></form>`}</div></div>${scoreNotice}`;
       if (r.phase === "review")
-        body = `${timer}<div class="card"><span class="pill">TEACHER REVIEW</span><h2>Your response is locked in</h2><div class="passage">${esc(s.paragraph)}</div>${criteriaGuide()}${scoreNotice}<div class="next-step"><b>Battle Royale is next.</b><p>Your teacher is scoring the class and building the anonymous 2+2+2 set.</p></div></div>`;
+        body = `${timer}<div class="card"><span class="pill">TEACHER REVIEW</span><h2>${mine ? "Your response is in" : "Writing has closed"}</h2><div class="passage">${esc(s.paragraph)}</div>${writingChecks()}${scoreNotice}<div class="next-step"><b>${mine ? "Compare your response with the original." : "If you still need to send your response, tell your teacher."}</b><p>Your teacher is reviewing the class. The next activity will open automatically.</p></div></div>`;
       if (r.phase === "voting") {
         const battle = Math.min(3, s.myVotes.length),
           pair = s.exemplars.slice(battle * 2, battle * 2 + 2),
@@ -1193,6 +1216,19 @@ async function studentPageV3(id) {
       setPage(`<p id="connectionNotice" class="error" role="status" hidden></p><h1>${esc(r.title)}</h1>${roundBar(r)}${dbqBanner(r)}${body}`);
       updateTimer(r);
       bindDraft("answer", r.currentRound);
+      const answer = byId("answer");
+      if (answer && byId("wordCount")) {
+        const countWords = () => {
+          const n = (answer.value.match(/\S+/g) || []).length;
+          const over = r.wordLimit && n > r.wordLimit;
+          const note = over ? `Remove ${n-r.wordLimit} more word${n-r.wordLimit === 1 ? "" : "s"} before sending.` : "";
+          byId("wordCount").textContent = `${n}${r.wordLimit ? " / "+r.wordLimit : ""} words ${note}`;
+          byId("wordCount").className = over ? "error" : "muted";
+          answer.setCustomValidity(note);
+        };
+        answer.addEventListener("input", countWords);
+        countWords();
+      }
       bindDraft("summaryAnswer", "summary");
       const clock = byId("clock");
       if (clock) {
@@ -1309,6 +1345,33 @@ async function studentPageV3(id) {
   if (active()) pollTimer = setInterval(load, 2000);
 }
 
+function flyModel(r) {
+  return `<dialog id="flyModel" class="app-dialog fly-demo"><form method="dialog">
+    <span class="section-label">PRACTICE ONLY · NOTHING SAVED</span><h2>Model for class</h2>
+    <div class="fly-line"><b>Original passage</b><button type="button" id="swapModel" class="btn secondary">Try the late bus example</button></div>
+    <div class="passage" id="modelPassage">${esc(r.paragraphs[Math.max(0,r.currentRound)] || practicePassage)}</div>
+    <label for="modelWriting">Keep the facts. Change how you say them.</label>
+    <textarea id="modelWriting" placeholder="Rewrite the passage together…"></textarea>
+    <p>Did we keep the numbers, names and meaning? Did we change the sentence structure?</p>
+    <div class="fly-line"><button class="btn secondary" type="button" id="clearModel">Clear writing</button><button class="btn orange">Done modeling</button></div>
+  </form></dialog>`;
+}
+function progressPanel(d, rows, scores) {
+  const phase=d.room.phase, lobby=phase==="lobby";
+  if(["voting","results","sharing"].includes(phase)) return "";
+  const work=new Map(rows.map(row=>[row.student_id,row]));
+  const group=(title, students)=>students.length ? `<div class="fly-set"><b>${title} · ${students.length}</b><div class="fly-names">${students.map(x=>{
+    const item=work.get(x.id);
+    return item ? `<button type="button" class="fly-student" data-work="${item.id}">${esc(x.display_name)} <small>${scores.has(item.id)?"Scored":"Open"}</small></button>`
+      : `<span class="fly-student">${esc(x.display_name)}</span>`;
+  }).join("")}</div></div>` : "";
+  const waiting=d.students.filter(x=>!work.has(x.id));
+  return `<section class="card fly-roster"><div class="fly-line"><h2>${lobby ? "Class roster" : "Student progress"}</h2>
+    <span class="muted">${lobby ? d.students.length+" joined" : rows.length+" submitted · "+rows.filter(x=>scores.has(x.id)).length+" scored"}</span></div>
+    ${!d.students.length ? "<p>Names appear here as students join.</p>" : ""}
+    ${group(lobby?"Joined":phase==="writing"||phase==="summary"?"Still writing":"Missing",waiting)}
+    ${group("Submitted",d.students.filter(x=>work.has(x.id)))}</section>`;
+}
 async function teacherPageV3(id) {
   let session = store.get("parafly-teacher"),
     recovery = new URLSearchParams(location.search).get("teacherToken");
@@ -1392,7 +1455,7 @@ async function teacherPageV3(id) {
         expected = d.voteProgress.expected || 0,
         complete = d.voteProgress.completed || 0,
         percent = expected ? Math.round((complete / expected) * 100) : 0,
-        submittedIds = new Set(roundResponses.map((x) => x.student_id));
+        sent = isSummaryPhase ? d.summaries.length : roundResponses.length;
       if (!active() || readEpoch !== epoch || editing()) return;
       const notice = byId("teacherConnectionNotice");
       if (notice) notice.hidden = true;
@@ -1405,15 +1468,18 @@ async function teacherPageV3(id) {
       const customMinutes = byId("customMinutes")?.value || "";
       const autoCloseVote = byId("autoCloseVote")?.checked;
       updateReference(r);
+      const nextDestination = r.currentRound + 1 >= r.paragraphCount ? "final paragraph" : "next passage";
       const controls =
         r.phase === "lobby"
           ? '<button class="btn orange" data-action="start">Begin passage 1</button>'
           : r.phase === "writing"
-            ? '<button class="btn orange" data-action="end">End writing</button>'
+            ? '<button class="btn orange" data-action="end">End writing &amp; review</button>'
             : r.phase === "review"
-              ? '<button class="btn secondary" data-action="reopen">← Back to writing</button>'
+              ? `<button class="btn secondary" data-action="reopen">Back to writing</button>
+                 <button class="btn ${roundResponses.length<6?"orange":"secondary"}" data-action="skip">Skip vote · ${nextDestination}</button>
+                 ${roundResponses.length>=6?`<button class="btn orange" id="buildBallot" ${scored.length < 6 ? "disabled" : ""}>Open 2+2+2 voting</button>`:""}`
               : r.phase === "voting"
-                ? '<button class="btn orange" data-action="results">Reveal winner & start TPS</button>'
+                ? '<button class="btn orange" data-action="results">Reveal winner &amp; start discussion</button>'
                 : r.phase === "results"
                   ? '<button class="btn orange" data-action="share">Select 2 students to share</button>'
                   : r.phase === "sharing"
@@ -1428,12 +1494,12 @@ async function teacherPageV3(id) {
           : "",
         ballotStatus =
           roundResponses.length < 6
-            ? `The 2+2+2 set needs 6 responses. ${roundResponses.length} available.`
+            ? `Voting needs 6 responses. Reopen writing for more responses or skip to the ${nextDestination}.`
             : scored.length < 6
               ? `Score ${6 - scored.length} more response${6 - scored.length === 1 ? "" : "s"}.`
-              : "Ready: 2 lower + 2 middle + 2 higher.";
+              : "Voting is ready. The class will compare two lower, two middle and two higher scored responses anonymously.";
       const scorePanel = ["writing", "review"].includes(r.phase)
-        ? `<section class="card response-board"><div class="row heading-row"><div><span class="section-label">LIVE RESPONSES</span><h2>Score responses as they arrive</h2><p class="muted">Use the ParaFLY Check—not generic writing quality.</p></div><div class="score-release-actions"><span class="pill">${released ? "SCORES RELEASED" : "SCORES HIDDEN"}</span><button class="btn secondary" id="releaseScores" ${scored.length ? "" : "disabled"}>${released ? "Unrelease scores" : "Release scores"}</button></div></div>${criteriaGuide()}<div class="response-score-grid">${roundResponses.map((x, i) => `<article class="score-row"><div class="student-card-head"><span class="student-number">${i + 1}</span><b>${esc(x.display_name)}</b><span class="score-badge">${scores.get(x.id) || "—"}/10</span></div><p>${esc(x.response_text)}</p><label><span>SCORE <output>${scores.get(x.id) || "—"}</output></span><input type="range" min="1" max="10" value="${scores.get(x.id) || 5}" data-score="${x.id}"></label></article>`).join("") || '<div class="empty-state">No responses yet.</div>'}</div>${r.phase === "review" ? `<div class="ballot-action"><span>${ballotStatus}</span><div class="row"><button class="btn secondary" data-action="skip">Skip comparison</button><button class="btn orange" id="buildBallot" ${scored.length < 6 ? "disabled" : ""}>Build 2+2+2 & open voting</button></div></div>` : ""}</section>`
+        ? `<section class="card response-board"><div class="row heading-row"><div><span class="section-label">LIVE RESPONSES</span><h2>Score responses as they arrive</h2><p class="muted">Score for meaning, accuracy and new wording.</p></div><div class="score-release-actions"><span class="pill">${released ? "SCORES RELEASED" : "SCORES HIDDEN"}</span><button class="btn secondary" id="releaseScores" ${scored.length ? "" : "disabled"}>${released ? "Unrelease scores" : "Release scores"}</button></div></div><div class="response-score-grid">${roundResponses.map((x, i) => `<article class="score-row" id="work-${x.id}" tabindex="-1"><div class="student-card-head"><span class="student-number">${i + 1}</span><b>${esc(x.display_name)}</b><span class="score-badge">${scores.get(x.id) || "—"}/10</span></div><p>${esc(x.response_text)}</p><label><span>SCORE <output>${scores.get(x.id) || "—"}</output></span><input type="range" min="1" max="10" value="${scores.get(x.id) || 5}" data-score="${x.id}"></label></article>`).join("") || '<div class="empty-state">No responses yet.</div>'}</div></section>`
         : "";
       const votingPanel =
         r.phase === "voting"
@@ -1452,12 +1518,12 @@ async function teacherPageV3(id) {
         ? `<section class="card release-reminder"><div><span class="section-label">OPTIONAL</span><h2>Release Passage ${r.currentRound + 1} scores</h2><p>You can keep grades private and continue, or release them to students.</p></div><button class="btn orange" id="releaseScores" ${scored.length ? "" : "disabled"}>Release scores</button></section>`
         : "";
       const summaryPanel = isSummaryPhase
-        ? `<section class="card response-board"><div class="row heading-row"><div><span class="section-label">FINAL RESPONSES</span><h2>Final responses &amp; teacher grades</h2><p class="muted">Teacher grades use the 1–10 scale and remain separate from peer feedback.</p></div><div class="score-release-actions"><span class="pill">${summaryReleased ? "SCORES RELEASED" : "SCORES HIDDEN"}</span><button class="btn secondary" id="releaseSummaryScores" ${scoredSummaries.length ? "" : "disabled"}>${summaryReleased ? "Unrelease scores" : "Release scores"}</button></div></div>${summaryGuide(r)}<div class="response-score-grid">${d.summaries.map((x, i) => `<article class="score-row"><div class="student-card-head"><span class="student-number">${i + 1}</span><b>${esc(x.display_name)}</b><span class="score-badge">${summaryScores.get(x.id) || "—"}/10</span></div><p>${esc(x.summary_text)}</p>${["summary_review","complete"].includes(r.phase) ? `<p class="peer-summary-stat">Peer feedback: ${d.peerQuality?.summaries.find(p=>p.summaryId===x.id)?.average?.toFixed(2) ?? "—"}/4 · ${d.peerQuality?.summaries.find(p=>p.summaryId===x.id)?.received ?? 0} of ${d.peerQuality?.summaries.find(p=>p.summaryId===x.id)?.expected ?? 0} reviews received</p>` : ""}<label><span>SCORE <output>${summaryScores.get(x.id) || "—"}</output></span><input type="range" min="1" max="10" value="${summaryScores.get(x.id) || 5}" data-summary-score="${x.id}"></label></article>`).join("") || '<div class="empty-state">No summaries yet.</div>'}</div></section>`
+        ? `<section class="card response-board"><div class="row heading-row"><div><span class="section-label">FINAL RESPONSES</span><h2>Final responses &amp; teacher grades</h2><p class="muted">Teacher grades use the 1–10 scale and remain separate from peer feedback.</p></div><div class="score-release-actions"><span class="pill">${summaryReleased ? "SCORES RELEASED" : "SCORES HIDDEN"}</span><button class="btn secondary" id="releaseSummaryScores" ${scoredSummaries.length ? "" : "disabled"}>${summaryReleased ? "Unrelease scores" : "Release scores"}</button></div></div>${summaryGuide(r)}<div class="response-score-grid">${d.summaries.map((x, i) => `<article class="score-row" id="work-${x.id}" tabindex="-1"><div class="student-card-head"><span class="student-number">${i + 1}</span><b>${esc(x.display_name)}</b><span class="score-badge">${summaryScores.get(x.id) || "—"}/10</span></div><p>${esc(x.summary_text)}</p>${["summary_review","complete"].includes(r.phase) ? `<p class="peer-summary-stat">Peer feedback: ${d.peerQuality?.summaries.find(p=>p.summaryId===x.id)?.average?.toFixed(2) ?? "—"}/4 · ${d.peerQuality?.summaries.find(p=>p.summaryId===x.id)?.received ?? 0} of ${d.peerQuality?.summaries.find(p=>p.summaryId===x.id)?.expected ?? 0} reviews received</p>` : ""}<label><span>SCORE <output>${summaryScores.get(x.id) || "—"}</output></span><input type="range" min="1" max="10" value="${summaryScores.get(x.id) || 5}" data-summary-score="${x.id}"></label></article>`).join("") || '<div class="empty-state">No summaries yet.</div>'}</div></section>`
         : "";
       const phaseTitle = {
         lobby: "Invite students",
         writing: "Students are writing",
-        review: "Score and build the 2+2+2 set",
+        review: roundResponses.length<6 ? "Choose how to continue" : scored.length<6 ? "Score six responses to open voting" : "Start anonymous voting",
         voting: "Battle Royale voting",
         results: "45-second Think · Pair · Share",
         sharing: "Two students share",
@@ -1465,9 +1531,56 @@ async function teacherPageV3(id) {
         summary_review: "Anonymous peer ratings",
         complete: "ParaFLY complete",
       }[r.phase];
+      const hint = {
+        lobby: "Project the code or copy the student link. Begin when your class is ready.",
+        writing: "Score as responses arrive. End writing when the class is ready to compare.",
+        review: ballotStatus,
+        voting: "Each student chooses the stronger response in three matchups.",
+        results: "Give partners time to explain why the winning response works.",
+        sharing: "Hear both students, then open the "+nextDestination+".",
+        summary: "Students use at least three facts from memory. Start peer ratings when they finish.",
+        summary_review: "Students rate each other’s writing. Finish to reveal the feedback.",
+        complete: "Release grades when ready or export the class work."
+      }[r.phase];
+      const status = r.phase==="voting" ? `${complete} of ${expected} finished voting` : r.phase==="lobby" ? "Ready to begin" :
+        r.phase==="summary_review" ? `${d.peerQuality.received} of ${d.peerQuality.expected} ratings` :
+        `${sent} submitted · ${isSummaryPhase?"Final paragraph":"Passage "+(r.currentRound+1)+" of "+r.paragraphCount}`;
+      const roster = progressPanel(d,isSummaryPhase?d.summaries:roundResponses,isSummaryPhase?summaryScores:scores);
+      const checkOpen = document.querySelector(".fly-check")?.open;
       setPage(
-        `<p id="teacherConnectionNotice" class="error" role="status" hidden></p><section class="session-card"><button class="join-code" id="copyCode" title="Copy class code">${esc(r.joinCode)}</button><div class="session-copy"><span class="section-label">PARAFLY LIVE</span><h1>${esc(r.title)}</h1><p>${d.students.length} joined · ${isSummaryPhase ? d.summaries.length : roundResponses.length} sent · Passage ${Math.max(1, r.currentRound + 1)} of ${r.paragraphCount}</p></div><div class="session-actions"><button class="btn secondary" id="exportGrades">Export answers &amp; grades</button><button class="btn secondary" id="copyJoin">Copy student link</button><button class="btn secondary" id="projectJoin">Project join screen</button><label class="nickname-toggle" title="Use assigned nicknames on your teacher screen"><input id="showNicknames" type="checkbox" ${r.hideIdentities ? "checked" : ""}><span class="toggle-track"></span><b>Hide names</b></label>${controls}</div></section>${roundBar(r)}${dbqBanner(r)}<div class="teacher-stage"><section class="card current-step"><span class="section-label">CURRENT STEP</span><h2>${phaseTitle}</h2>${r.currentRound >= 0 && !["writing", "review", "summary", "summary_review", "complete"].includes(r.phase) ? `<div class="passage">${esc(r.paragraphs[r.currentRound])}</div>` : ""}${isSummaryPhase ? summaryGuide(r) : criteriaGuide()}</section><aside class="gauge-panel">${["summary_review","complete"].includes(r.phase) ? peerDashboard(d.peerQuality, r.phase === "complete") : gaugeMarkup(average, activeScored.length)}</aside></div>${timerPanel}${votingPanel}${winnerPanel}${sharerPanel}${releaseReminder}${scorePanel}${summaryPanel}<section class="card roster-card"><h2>Student status</h2><div class="status-list">${d.students.map((x) => `<span class="student-chip ${(isSummaryPhase ? d.summaries.some((s) => s.student_id === x.id) : submittedIds.has(x.id)) ? "done" : ""}">${esc(x.display_name)} ${(isSummaryPhase ? d.summaries.some((s) => s.student_id === x.id) : submittedIds.has(x.id)) ? "✓" : ""}</span>`).join("") || "No students yet."}</div></section><dialog id="joinDialog" class="app-dialog projector-dialog"><button class="dialog-close" id="closeJoin" aria-label="Close">×</button><div class="projector-content"><span class="section-label">JOIN CODE</span><div class="project-code">${esc(r.joinCode)}</div><img class="join-qr" src="${d.qrDataUrl}" alt="QR code for the student join link"><p>Scan the QR code, or open:</p><h2 class="join-url">${esc(d.joinUrl)}</h2><button class="btn secondary" id="fullscreenJoin">Fullscreen</button></div></dialog>`,
+        `<p id="teacherConnectionNotice" class="error" role="status" hidden></p>
+        <section class="session-card fly-session">
+          <div class="session-copy"><span class="section-label">PARAFLY LIVE</span><h1>${esc(r.title)}</h1><p>${d.students.length} joined · ${status}</p></div>
+          <button class="join-code" id="copyCode" title="Copy class code">${esc(r.joinCode)}</button>
+          <div class="session-actions">
+            <button class="btn secondary" id="projectJoin">Project code</button>
+            <button class="btn secondary" id="copyJoin">Copy student link</button>
+            <button class="btn secondary" id="modelBtn">Model for class</button>
+            <label class="nickname-toggle" title="Use assigned nicknames on your teacher screen"><input id="showNicknames" type="checkbox" ${r.hideIdentities ? "checked" : ""}><span class="toggle-track"></span><b>Hide names</b></label>
+            <button class="btn secondary" id="exportGrades">Export answers &amp; grades</button>
+          </div>
+        </section>${roundBar(r)}${dbqBanner(r)}
+        <div class="teacher-stage fly-stage ${r.phase==="lobby"?"fly-lobby":""}">
+          <section class="card current-step"><div class="fly-line"><div><span class="section-label">NEXT STEP</span><h2>${phaseTitle}</h2></div><div class="row">${controls}</div></div>
+          <p>${hint}</p>
+          ${r.currentRound >= 0 && ["results","sharing","voting"].includes(r.phase) ? `<div class="passage">${esc(r.paragraphs[r.currentRound])}</div>` : ""}
+          ${["writing","review"].includes(r.phase) ? writingChecks() : r.phase==="summary" ? summaryGuide(r) : ""}</section>
+          ${r.phase==="lobby"?"":`<aside class="gauge-panel">${["summary_review","complete"].includes(r.phase) ? peerDashboard(d.peerQuality, r.phase==="complete") : gaugeMarkup(average,activeScored.length)}</aside>`}
+        </div>
+        ${timerPanel}${votingPanel}${winnerPanel}${sharerPanel}${releaseReminder}${roster}${scorePanel}${summaryPanel}${flyModel(r)}<dialog id="joinDialog" class="app-dialog projector-dialog"><button class="dialog-close" id="closeJoin" aria-label="Close">×</button><div class="projector-content"><span class="section-label">JOIN CODE</span><div class="project-code">${esc(r.joinCode)}</div><img class="join-qr" src="${d.qrDataUrl}" alt="QR code for the student join link"><p>Scan the QR code, or open:</p><h2 class="join-url">${esc(d.joinUrl)}</h2><button class="btn secondary" id="fullscreenJoin">Fullscreen</button></div></dialog>`,
       );
+      if(checkOpen && document.querySelector(".fly-check")) document.querySelector(".fly-check").open=true;
+      document.querySelectorAll("[data-work]").forEach(button=>button.onclick=()=>{
+        const card=byId("work-"+button.dataset.work);
+        card?.scrollIntoView({block:"center"}); card?.focus({preventScroll:true});
+      });
+      byId("modelBtn").onclick = () => byId("flyModel").showModal();
+      byId("clearModel").onclick=()=>{byId("modelWriting").value="";byId("modelWriting").focus();};
+      byId("swapModel").onclick=()=>{
+        if(byId("modelWriting").value && !confirm("Replace this practice draft with the example?"))return;
+        byId("modelPassage").textContent=practicePassage;
+        byId("modelWriting").value="The school needs at least ten students on each 5:30 p.m. bus. Tuesday has eighteen riders signed up, while Thursday has eight.";
+      };
       document.querySelectorAll("[data-action]").forEach(
         (b) =>
           (b.onclick = () =>
@@ -1480,6 +1593,8 @@ async function teacherPageV3(id) {
                 )
               )
                 return;
+              if (b.dataset.action === "end" && sent < d.students.length && !confirm(`${d.students.length-sent} students have not submitted. End writing and review now?`)) return;
+              if (b.dataset.action === "skip" && !confirm("Skip the anonymous vote and go to the "+nextDestination+"?")) return;
               if (b.dataset.action === "reviewSummaries" && d.summaries.length < d.students.length && !confirm(`${d.students.length - d.summaries.length} student(s) have not submitted. Close writing and start ratings anyway?`)) return;
               if (b.dataset.action === "finish" && d.peerQuality.received < d.peerQuality.expected && !confirm(`${d.peerQuality.expected - d.peerQuality.received} ratings are still missing. Finish and reveal the feedback received so far?`)) return;
               try {
