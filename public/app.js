@@ -1,14 +1,16 @@
 const app = document.querySelector("#app"),
   toastEl = document.querySelector("#toast");
+let demo=null;
 const store = {
   get: (k) => {
+    if(demo) return demo.memory.get(k);
     try {
       return JSON.parse(localStorage.getItem(k));
     } catch {
       return null;
     }
   },
-  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+  set: (k, v) => demo?demo.memory.set(k,v):localStorage.setItem(k, JSON.stringify(v)),
 };
 const esc = (s) =>
   String(s ?? "").replace(
@@ -20,6 +22,7 @@ const esc = (s) =>
   );
 const byId = (id) => document.getElementById(id);
 const api = async (path, options = {}) => {
+  if(demo)return demo.api(path,options);
   const r = await fetch(`/api${path}`, {
     ...options,
     headers: { "content-type": "application/json", ...(options.headers || {}) },
@@ -58,7 +61,7 @@ const editKey = (roomId, studentId, round) =>
 const joinUrl = (code) =>
   `${location.origin}/join?code=${encodeURIComponent(code)}`;
 let pollTimer, clockTimer, teacherInteraction = false, renderVersion = 0;
-const route = () => location.pathname.split("/").filter(Boolean);
+const route = () => demo?demo.route():location.pathname.split("/").filter(Boolean);
 function setPage(html) {
   clearInterval(clockTimer);
   app.innerHTML = html;
@@ -99,6 +102,7 @@ async function home() {
   byId("create").onclick = () => go("/teacher/create");
 }
 function go(path) {
+  if(demo)return demo.navigate(path);
   history.pushState({}, "", path);
   render();
 }
@@ -111,7 +115,7 @@ async function create() {
     aiFactCheckAvailable: false,
   }));
   setPage(
-    `<div class="setup-heading"><a class="back-link" href="/">← Home</a><div class="fly-line"><h1>Start ParaFLY</h1><button type="button" id="tryBus" class="btn secondary">Try the late bus example</button><a class="btn secondary" href="/?demo=1">Demo classroom</a></div><p class="muted">Students rewrite a passage, compare responses and write a final paragraph.</p></div><form id="form" class="fly-setup"><div class="card fly-start"><div class="field"><label for="activityTitle">Session title</label><input id="activityTitle" name="title" required maxlength="120" placeholder="e.g. The Declaration in Our Own Words"></div><div class="preset-row"><button type="button" class="preset active" data-preset="first">1 passage</button><button type="button" class="preset" data-preset="standard">3 passages</button></div></div><div class="card"><div class="row heading-row"><div><h2>Passages</h2><p class="muted">Students see one passage at a time.</p></div><button type="button" class="btn secondary" id="addPassage">+ Add passage</button></div><div id="passages"></div></div><details class="card final-task-setup"><summary>Final paragraph <span id="taskChoice">Summary</span></summary><div class="final-task-fields"><div class="field"><label for="paragraphType">Paragraph type</label><select id="paragraphType" name="paragraphType">${paragraphOptions.map(([value,label])=>`<option value="${value}">${esc(label)}</option>`).join("")}</select></div><div class="field"><label for="perspective">Perspective</label><select id="perspective" name="perspective">${perspectiveOptions.map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></div></div><div class="field" id="finalPromptField"><label for="finalPrompt">Final paragraph prompt (optional)</label><textarea id="finalPrompt" name="finalPrompt" maxlength="1000"></textarea></div><label class="nickname-toggle"><input id="dbqEnabled" name="dbqEnabled" type="checkbox"><span class="toggle-track"></span><b>DBQ</b></label><div class="field" id="dbqQuestionField" hidden><label for="dbqQuestion">DBQ question (required)</label><textarea id="dbqQuestion" name="dbqQuestion" maxlength="1000" disabled></textarea></div></details><details class="card advanced"><summary>More options <span>Directions, word limit${config.aiFactCheckAvailable ? ", AI" : ""}</span></summary><div class="field"><label for="directions">Directions for students</label><textarea id="directions" name="directions" maxlength="500" placeholder="Keep the meaning, but change the wording and sentence structure."></textarea></div><input id="seconds" name="seconds" type="hidden" value="60"><div class="field"><label for="words">Maximum words</label><input id="words" name="words" type="number" min="5" max="500" placeholder="No limit"></div>${config.aiFactCheckAvailable ? '<label class="confirm"><input name="aiFactCheck" type="checkbox"> Use optional AI Fact Check for the final summary</label>' : ""}</details><div class="setup-summary"><b>Students will complete:</b> <span id="setupSummary">1 passage · class review and vote · final summary with 3+ facts</span></div><div class="row create-actions"><button type="button" class="btn secondary" id="previewStudent">Preview student view</button><button class="btn orange large">Create session</button></div><p id="err"></p></form><dialog id="previewDialog" class="app-dialog"><button class="dialog-close" id="closePreview" aria-label="Close">×</button><span class="pill">STUDENT PREVIEW</span><h2>Read & say it your way</h2><div class="preview-content" id="previewContent"></div><p class="muted">Preview only — nothing here is saved.</p></dialog>`,
+    `<div class="setup-heading"><a class="back-link" href="/">← Home</a><div class="fly-line"><h1>Start ParaFLY</h1><button type="button" id="tryBus" class="btn secondary">Try the late bus example</button>${demo?"":'<a class="btn secondary" href="/?demo=1">Demo classroom</a>'}</div><p class="muted">Students rewrite a passage, compare responses and write a final paragraph.</p></div><form id="form" class="fly-setup"><div class="card fly-start"><div class="field"><label for="activityTitle">Session title</label><input id="activityTitle" name="title" required maxlength="120" placeholder="e.g. The Declaration in Our Own Words"></div><div class="preset-row"><button type="button" class="preset active" data-preset="first">1 passage</button><button type="button" class="preset" data-preset="standard">3 passages</button></div></div><div class="card"><div class="row heading-row"><div><h2>Passages</h2><p class="muted">Students see one passage at a time.</p></div><button type="button" class="btn secondary" id="addPassage">+ Add passage</button></div><div id="passages"></div></div><details class="card final-task-setup"><summary>Final paragraph <span id="taskChoice">Summary</span></summary><div class="final-task-fields"><div class="field"><label for="paragraphType">Paragraph type</label><select id="paragraphType" name="paragraphType">${paragraphOptions.map(([value,label])=>`<option value="${value}">${esc(label)}</option>`).join("")}</select></div><div class="field"><label for="perspective">Perspective</label><select id="perspective" name="perspective">${perspectiveOptions.map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></div></div><div class="field" id="finalPromptField"><label for="finalPrompt">Final paragraph prompt (optional)</label><textarea id="finalPrompt" name="finalPrompt" maxlength="1000"></textarea></div><label class="nickname-toggle"><input id="dbqEnabled" name="dbqEnabled" type="checkbox"><span class="toggle-track"></span><b>DBQ</b></label><div class="field" id="dbqQuestionField" hidden><label for="dbqQuestion">DBQ question (required)</label><textarea id="dbqQuestion" name="dbqQuestion" maxlength="1000" disabled></textarea></div></details><details class="card advanced"><summary>More options <span>Directions, word limit${config.aiFactCheckAvailable ? ", AI" : ""}</span></summary><div class="field"><label for="directions">Directions for students</label><textarea id="directions" name="directions" maxlength="500" placeholder="Keep the meaning, but change the wording and sentence structure."></textarea></div><input id="seconds" name="seconds" type="hidden" value="60"><div class="field"><label for="words">Maximum words</label><input id="words" name="words" type="number" min="5" max="500" placeholder="No limit"></div>${config.aiFactCheckAvailable ? '<label class="confirm"><input name="aiFactCheck" type="checkbox"> Use optional AI Fact Check for the final summary</label>' : ""}</details><div class="setup-summary"><b>Students will complete:</b> <span id="setupSummary">1 passage · class review and vote · final summary with 3+ facts</span></div><div class="row create-actions"><button type="button" class="btn secondary" id="previewStudent">Preview student view</button><button class="btn orange large">Create session</button></div><p id="err"></p></form><dialog id="previewDialog" class="app-dialog"><button class="dialog-close" id="closePreview" aria-label="Close">×</button><span class="pill">STUDENT PREVIEW</span><h2>Read & say it your way</h2><div class="preview-content" id="previewContent"></div><p class="muted">Preview only — nothing here is saved.</p></dialog>`,
   );
   const formEl = byId("form"),
     errEl = byId("err"),
@@ -182,7 +186,7 @@ async function create() {
       }),
   );
   byId("tryBus").onclick = () => {
-    if ((byId("activityTitle").value.trim() || [...formEl.querySelectorAll("textarea, input[type=number]")].some(x=>x.value.trim()) || byId("dbqEnabled").checked)
+    if (!demo && (byId("activityTitle").value.trim() || [...formEl.querySelectorAll("textarea, input[type=number]")].some(x=>x.value.trim()) || byId("dbqEnabled").checked)
         && !confirm("Replace the current setup with a fictional late bus lesson?")) return;
     formEl.reset();
     byId("activityTitle").value="Should we add a late bus after practice?";
@@ -1348,7 +1352,7 @@ async function studentPageV3(id) {
 function flyModel(r) {
   return `<dialog id="flyModel" class="app-dialog fly-demo"><form method="dialog">
     <span class="section-label">PRACTICE ONLY · NOTHING SAVED</span><h2>Model for class</h2>
-    <div class="fly-line"><b>Original passage</b><button type="button" id="swapModel" class="btn secondary">Try the late bus example</button><a class="btn secondary" href="/?demo=1">Demo classroom</a></div>
+    <div class="fly-line"><b>Original passage</b><button type="button" id="swapModel" class="btn secondary">Try the late bus example</button>${demo?"":'<a class="btn secondary" href="/?demo=1">Demo classroom</a>'}</div>
     <div class="passage" id="modelPassage">${esc(r.paragraphs[Math.max(0,r.currentRound)] || practicePassage)}</div>
     <label for="modelWriting">Keep the facts. Change how you say them.</label>
     <textarea id="modelWriting" placeholder="Rewrite the passage together…"></textarea>
@@ -1607,7 +1611,7 @@ async function teacherPageV3(id) {
       );
       byId("exportGrades").onclick = (event) => withBusy(event.currentTarget, async () => {
         try {
-          const response = await fetch(`/api/rooms/${id}/export`, { headers });
+          const response = demo?{ok:true,blob:demo.csv}:await fetch(`/api/rooms/${id}/export`, { headers });
           if (!response.ok) throw Error("Export failed. Please try again.");
           const url = URL.createObjectURL(await response.blob());
           const link = document.createElement("a");
@@ -1766,7 +1770,7 @@ function render() {
 }
 if(location.pathname==="/" && new URLSearchParams(location.search).get("demo")==="1"){
   window.onpopstate=null;
-  import("./Showcase.js").then(({showcase})=>showcase({esc,gaugeMarkup,criteriaGuide,qualityLevels,practicePassage})).catch(()=>{
+  import("./Showcase.js").then(({showcase})=>showcase({practicePassage,render,install:controller=>{demo=controller}})).catch(()=>{
     app.innerHTML='<p>Refresh to reopen the demo. <a href="/">Back to ParaFLY</a></p>';
   });
 }else render();

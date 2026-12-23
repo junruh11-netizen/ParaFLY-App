@@ -1,4 +1,4 @@
-import {createGuide,lessons,students,question} from "./guide.js";
+import {createGuide,students,question} from "./guide.js";
 
 const steps=[
  ["Set up","t","Start with one passage","Join the late bus discussion"],
@@ -21,66 +21,74 @@ const responses=[
  "For the school’s proposed 5:30 p.m. bus to run, at least ten students have to sign up per trip. Tuesday has 18 names on the list and Thursday has eight."
 ];
 const summary="The school is considering a 5:30 p.m. bus on Tuesdays and Thursdays. Each trip needs at least ten riders. Eighteen students signed up for Tuesday, but only eight have signed up for Thursday.";
-export function showcase({esc,gaugeMarkup,criteriaGuide,qualityLevels,practicePassage}){
+const phases=["lobby","lobby","writing","review","voting","results","sharing","summary","summary_review","complete"];
+export function showcase({practicePassage,render,install}){
  const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="/class-demo.css";document.head.append(sheet);
- document.body.innerHTML='<div id="class-demo" data-app="3"><div class="show-sticky"></div><main class="show-main"></main></div>';
- const main=document.querySelector(".show-main"),levels=qualityLevels();
- const card=(title,html)=>`<section class="sample-card"><div class="show-kicker">${title}</div>${html}</section>`;
- const next=text=>`<button class="sample-act" data-forward>${text} →</button>`;
- const grid=(a,b)=>`<div class="show-grid">${a}${b}</div>`;
- const note=t=>`<div class="show-callout">${t}</div>`;
- const body=t=>`<p class="show-reading">${esc(t)}</p>`;
- const checks=card("Keep the facts",criteriaGuide());
- const passage=card("Passage 1 of 1",body(practicePassage));
- const roster=card("12 of 12 joined",`<div class="show-tiles">${students.map(n=>`<div class="show-item">✓ ${n}</div>`).join("")}</div>`);
- let state;
- function draw(scene){
-  const {i,student,generation}=scene;
-  if(!state||state.gen!==generation)state={gen:generation,answers:[...responses],scores:[3,2,6,7,9,10],final:summary,votes:[],grade:9,released:false,peer:-1};
-  const s=state,rerender=()=>draw(scene);
-  const average=()=>s.scores.reduce((sum,x)=>sum+x,0)/6;
-  const ordered=s.answers.map((_,k)=>k).sort((a,b)=>s.scores[a]-s.scores[b]||a-b);
-  const pairs=[[ordered[0],ordered[5]],[ordered[3],ordered[1]],[ordered[4],ordered[2]]];
-  const totals=Array(6).fill(0);
-  pairs.forEach(([a,b],j)=>{
-   const aWins=[1,8,7][j];totals[a]=aWins;totals[b]=11-aWins;
-   totals[s.votes[j]??[b,a,a][j]]++;
-  });
-  const win=totals.indexOf(Math.max(...totals)),winner=card("Class pick · "+totals[win]+" votes",body(s.answers[win])+note("Which facts stayed the same? How did the writer change the structure?"));
-  const result=card("Maya · Final response",body(s.final));
-  const finished=s.votes.length===3;
-  let html="";
-  if(i===0)html=grid(passage,card(student?"Student join":"ParaFLY · One passage",student?"<h2>Maya</h2><p>Use the class link to join.</p>"+next("Join as Maya"):"<h2>Read it. Say it your way.</h2><p>Start with the source on the left. Students will compare six rewrites, then write a summary from memory.</p>"+next("Open demo session")));
-  if(i===1)html=student?grid(card("Joined · Maya","<h2>Get ready to paraphrase</h2><p>Keep every important fact. Change how you say it.</p>"+next("Begin passage")),checks):grid(roster,card("Ready to begin","<h2>Everyone is here</h2>"+next("Start passage")));
-  if(i===2)html=grid(passage,student?card("Maya · Your ParaFLY",`<label>Keep the meaning. Change the wording and structure.<textarea rows="6" id="answer">${esc(s.answers[4])}</textarea></label>`+next("Submit rewrite")):card("12 submitted · Selected examples",body(s.answers[0])+body(s.answers[4])+next("Review responses")));
-  if(i===3)html=student?grid(card("Submitted · Maya",body(s.answers[4])+note("Voting opens when your teacher finishes reviewing.")),checks):
-  `<div class="show-grid wide"><div class="show-stack">${s.answers.map((a,k)=>card(students[[1,2,3,4,0,5][k]],`<p>${esc(a)}</p><label>Private score · <output>${s.scores[k]}</output>/10<input aria-label="Response ${k+1} score" data-score="${k}" type="range" min="1" max="10" value="${s.scores[k]}"></label>`)).join("")}</div>${card("Six scored · Ready to vote",`<div id="demoGauge">${gaugeMarkup(average(),6)}</div>`+note("Two lower, two middle and two higher scores make the anonymous ballot.")+next("Open voting"))}</div>`;
-  if(i===4){
-   const j=s.votes.length;
-   html=!student?grid(card("Voting progress",`<div class="show-stat">${finished?12:11} / 12</div><p>Students who finished all three votes</p>`+next("Reveal class pick")),checks):finished?card("All three votes are in","<h2>Ready for the class pick</h2>"+next("Reveal results")):`<div class="show-line"><b>Battle ${j+1} of 3 · Check the facts and the wording</b><span class="show-pill">${j} votes saved</span></div>`+grid(...pairs[j].map((k,m)=>card("Response "+String.fromCharCode(65+2*j+m),body(s.answers[k])+`<button class="sample-act" data-vote="${k}">Choose this one</button>`)))+note(esc(practicePassage));
-  }
-  if(i===5)html=grid(winner,card("Think · Pair · Share",'<div class="show-stat">0:45</div><p>Tell a partner which words or sentence choices make this a strong rewrite.</p>'+next(student?"See who shares":"Select two speakers")));
-  if(i===6)html=grid(winner,card("Maya & Eli · Sample discussion",note("<b>Maya</b><br>They kept the ten-rider rule. Without that, the two numbers don’t mean much.")+note("<b>Eli</b><br>They put the rule first. I can compare both days to it.")+next("Move to final writing")));
-  if(i===7)html=student?grid(card("Final ownership task","<h2>Put the original away</h2><p>Summarize the proposal using three or more accurate facts. Use your own words.</p>"),card("Maya · Summary",`<label>Your paragraph<textarea rows="7" id="final">${esc(s.final)}</textarea></label>`+next("Submit summary"))):grid(result,card("Class progress",'<div class="show-stat">12 / 12</div><p>Final responses submitted</p>'+next("Start peer ratings")));
-  if(i===8)html=student?grid(card("Anonymous classmate",body("A 5:30 p.m. ride home could be available if at least ten people sign up per trip. Tuesday got 18 names, and Thursday got eight.")+(s.peer>=0?note("You selected "+levels[s.peer][1])+next("Send rating"):"")),card("Choose one rating",`<div class="show-stack">${levels.map(([emoji,label,description],k)=>`<button class="show-item" data-peer="${k}" aria-pressed="${s.peer===k}"><b>${emoji} ${label}</b><small>${description}</small></button>`).join("")}</div>`)):grid(card("Class quality average",'<div class="show-stat">3.4 / 4</div><p>Anonymous ratings · Sample class</p>'+next("Finish peer ratings")),result);
-  if(i===9)html=grid(result,card(student?"Maya · Private results":"Final writing · Teacher grade",note("Peer feedback · 🎯 Meets the goal &nbsp; ⭐ Strong response")+(student?(s.released?`<h2>Passage ${s.scores[4]}/10 · Final ${s.grade}/10</h2>`:"<p>Teacher grades haven’t been released yet.</p>"):`<p>Passage grade · ${s.scores[4]}/10</p><label>Final grade · <output>${s.grade}</output>/10<input type="range" id="grade" min="1" max="10" value="${s.grade}"></label><button class="sample-act" id="release">Release grades & see Maya’s view</button>`)));
-  main.innerHTML=`<div class="show-caption" aria-live="polite"><div><div class="show-kicker">${student?"Student":"Teacher"} view · ${i+1} of ${steps.length}</div><h1>${steps[i][student?3:2]}</h1></div><span>${question}</span></div>${html}<div class="show-footer"><small>Practice only · No class records change</small>${lessons.slice(0,3).map(([n,u])=>`<a href="${u}?demo=1">${n}</a>`).join("")}</div>`;
-  main.onclick=e=>{
-   const btn=e.target.closest("button");if(!btn)return;
-   if(btn.hasAttribute("data-forward"))return scene.next();
-   if(btn.dataset.vote!=null){s.votes.push(+btn.dataset.vote);rerender()}
-   if(btn.dataset.peer!=null){s.peer=+btn.dataset.peer;rerender()}
-   if(btn.id==="release"){s.released=true;scene.go(i,true)}
-  };
-  main.oninput=({target:t})=>{
-   if(t.id==="answer")s.answers[4]=t.value;
-   if(t.id==="final")s.final=t.value;
-   if(t.dataset.score!=null||t.id==="grade"){
-    t.parentElement.querySelector("output").textContent=t.value;
-    if(t.id==="grade")s.grade=+t.value;
-    else{s.scores[+t.dataset.score]=+t.value;s.votes=[];main.querySelector("#demoGauge").innerHTML=gaugeMarkup(average(),6)}
-   }
-  };
+ const host=document.createElement("div");document.body.append(host);
+ let s,scene;
+ const link=location.origin+"/?demo=1&step=1&view=student";
+ const session={roomId:-1,studentId:1,token:"practice"};
+ function reset(generation){
+  const drafts=new Map([["parafly-draft--1-1-0",{text:responses[4]}],["parafly-draft--1-1-summary",{text:summary,confirmed:true}]]);
+  return {generation,drafts,answers:[responses[4],responses[1],responses[3],responses[2],responses[0],responses[5]],scores:[9,2,7,6,3,10],finals:[9,7,8,8,7,10],votes:[],reviews:{},settings:{},summary,submitted:false,sent:false};
  }
- createGuide(document.querySelector(".show-sticky"),3,steps,draw);
+ function data(){
+  const i=scene.i,phase=phases[i];
+  const roster=students.slice(0,6).map((nickname,k)=>({id:k+1,nickname,display_name:s.settings.hideIdentities?"Writer "+(k+1):nickname}));
+  const rows=roster.map((x,k)=>({...x,student_id:x.id,round_index:0,response_text:s.answers[k],summary_text:[s.summary,"It takes ten names for a trip to work. Tuesday has enough names, but Thursday has eight.","The bus is proposed for 5:30. Eighteen signed up Tuesday and eight Thursday. Only Tuesday meets the ten-rider minimum.","A bus after practice would require at least ten riders each day. The Tuesday list has 18 names and Thursday has eight.","Eight students want a Thursday trip and eighteen want Tuesday. The Tuesday trip can run.","Each 5:30 trip needs at least ten riders. Tuesday exceeds this by eight and Thursday falls short by two."][k]}));
+  const order=rows.slice().sort((a,b)=>s.scores[a.id-1]-s.scores[b.id-1]);
+  const exemplars=[0,5,3,1,4,2].map(k=>order[k]);
+  const results=exemplars.map((row,k)=>({response_id:row.id,votes:[0,5,3,2,4,1][k]+Number((s.votes[Math.floor(k/2)]??exemplars[[1,2,4][Math.floor(k/2)]].id)===row.id)}));
+  const winner=results.reduce((a,b)=>a.votes>=b.votes?a:b).response_id;
+  const released=s.passReleased??i>=7,finalReleased=s.finalReleased??i===9;
+  const room={id:-1,title:question,paragraphCount:1,paragraphs:[practicePassage],directions:"Keep the days, time, rider counts and minimum for each trip accurate. Change the wording and structure.",joinCode:"DEMO",...s.settings,phase,currentRound:i<2?-1:0,shareStudentIds:[1,2],scoresReleasedRounds:released?[0]:[],summaryScoresReleased:finalReleased,modelResponseId:winner,winnerResponseId:winner};
+  const sent=i>2||s.submitted,written=i>7||s.sent;
+  const peerReviews=rows.slice(1).map(x=>({...x,summary_id:x.id,score:s.reviews[x.id]??null}));
+  const ratings=Object.keys(s.reviews).length;
+  return {room,students:roster,student:roster[0],responses:i<2?[]:rows.slice(sent?0:1),mine:sent?[rows[0]]:[],paragraph:room.paragraphs[0],
+   scores:rows.map((x,k)=>({response_id:x.id,score:s.scores[k]})).slice(sent?0:1),
+   summaryScores:i>=9?rows.map((x,k)=>({summary_id:x.id,score:s.finals[k]})):[],
+   summaries:i<7?[]:rows.slice(written?0:1),summary:written?rows[0]:null,
+   myVotes:s.votes,eligibleToVote:true,exemplars,results,voteProgress:{expected:6,completed:s.votes.length===3||i>4?6:5,submitted:i>4?18:15+s.votes.length},
+   peerQuality:{average:3.4,received:i===9?30:25+ratings,expected:30,summaries:[]},peerReviews,
+   peerFeedback:{received:5,expected:5,counts:[0,0,2,3]},releasedScores:released?[{round_index:0,score:s.scores[0]}]:[],releasedSummaryScore:finalReleased?s.finals[0]:null,
+   joinUrl:link,qrDataUrl:"data:image/png;base64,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"};
+ }
+ function api(path,options={}){
+  const p=JSON.parse(options.body||"{}");
+  if(path==="/rooms"){s.settings={...p};return {...session,id:-1,teacherToken:"practice"}}
+  if(path.includes("/code/"))return data().room;
+  if(path.endsWith("/join"))return session;
+  const id=Number(path.split("/").pop());
+  if(path.endsWith("/control")){
+    const target={start:2,end:3,reopen:2,vote:4,skip:7,results:5,share:6,next:7,reviewSummaries:8,finish:9}[p.action];
+    if(target!=null)scene.go(target,false);
+    return {};
+  }
+  if(path.endsWith("/responses")){s.submitted=true;s.answers[0]=p.response}
+  if(path.endsWith("/summary")){s.sent=true;s.summary=p.summary}
+  if(path.endsWith("/unsubmit")){if(path.includes("summary"))s.sent=false;else s.submitted=false}
+  if(path.endsWith("/vote"))s.votes[p.battleIndex]=p.responseId;
+  if(path.endsWith("/summary-review"))s.reviews[p.summaryId]=p.score;
+  if(path.endsWith("/release"))s[path.includes("summary")?"finalReleased":"passReleased"]=p.release;
+  if(path.includes("/scores/")&&id){s.scores[id-1]=p.score;s.votes=[]}
+  if(path.includes("/summary-scores/")&&id)s.finals[id-1]=p.score;
+  if(path.endsWith("/settings"))s.settings.hideIdentities=p.hideIdentities;
+  if(path.endsWith("/timer")){
+   s.settings.timerRunning=p.action!=="stop";
+   s.settings.timerEndsAt=new Date((p.action==="add"&&s.settings.timerEndsAt?Date.parse(s.settings.timerEndsAt):Date.now())+(p.seconds||60)*1000).toISOString();
+  }
+  return data();
+ }
+ const memory={get:k=>k==="parafly-student"||k==="parafly-teacher"?session:s.drafts.get(k),set:(k,v)=>s.drafts.set(k,v)};
+ install({memory,api,route:()=>scene.i===0?(scene.student?["join","DEMO"]:["teacher","create"]):[scene.student?"student":"teacher","-1"],
+ navigate:path=>scene.go(1,path.startsWith("/student")),csv:()=>new Blob([["Name,Passage,Final",...data().students.map((u,k)=>[u.display_name,s.scores[k],s.finals[k]].join(","))].join("\n")],{type:"text/csv"})});
+ createGuide(host,3,steps,async current=>{
+  scene=current;
+  if(s?.generation!==scene.generation)s=reset(scene.generation);
+  await render();
+  if(scene!==current||scene.i!==0)return;
+  if(scene.student)document.getElementById("nickname").value="Maya";
+  else document.getElementById("tryBus").click();
+ });
 }
