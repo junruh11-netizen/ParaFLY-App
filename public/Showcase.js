@@ -22,6 +22,31 @@ const responses=[
 ];
 const summary="The school is considering a 5:30 p.m. bus on Tuesdays and Thursdays. Each trip needs at least ten riders. Eighteen students signed up for Tuesday, but only eight have signed up for Thursday.";
 const phases=["lobby","lobby","writing","review","voting","results","sharing","summary","summary_review","complete"];
+// One row per writer, one column per reviewer in roster order. No self-reviews.
+const sampleRatings=[
+ [null,3,4,3,4,4],
+ [3,null,2,3,3,3],
+ [4,4,null,3,4,4],
+ [3,4,3,null,4,3],
+ [3,3,3,3,null,3],
+ [4,3,4,4,4,null]
+];
+function reviewStats(rows, reviews, fillRemaining){
+ const summaries=rows.map(({id},writer)=>{
+  const scores=sampleRatings[writer].slice();
+  // Maya rates the other five. Jumping to Finish demonstrates a completed class.
+  if(writer!==0) scores[0]=reviews[id]??(fillRemaining?scores[0]:null);
+  const rated=scores.filter(score=>score!=null);
+  const counts=[0,0,0,0];
+  for(const score of rated) counts[score-1]++;
+  return {summaryId:id,expected:scores.length-1,received:rated.length,counts,
+   average:rated.reduce((sum,score)=>sum+score,0)/rated.length};
+ });
+ return {summaries,
+  expected:summaries.reduce((sum,x)=>sum+x.expected,0),
+  received:summaries.reduce((sum,x)=>sum+x.received,0),
+  average:summaries.reduce((sum,x)=>sum+x.average,0)/summaries.length};
+}
 export function showcase({practicePassage,render,install}){
  const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="/class-demo.css";document.head.append(sheet);
  const host=document.createElement("div");document.body.append(host);
@@ -44,14 +69,14 @@ export function showcase({practicePassage,render,install}){
   const room={id:-1,title:question,paragraphCount:1,paragraphs:[practicePassage],directions:"Keep the days, time, rider counts and minimum for each trip accurate. Change the wording and structure.",joinCode:"DEMO",...s.settings,phase,currentRound:i<2?-1:0,shareStudentIds:[1,2],scoresReleasedRounds:released?[0]:[],summaryScoresReleased:finalReleased,modelResponseId:winner,winnerResponseId:winner};
   const sent=i>2||s.submitted,written=i>7||s.sent;
   const peerReviews=rows.slice(1).map(x=>({...x,summary_id:x.id,score:s.reviews[x.id]??null}));
-  const ratings=Object.keys(s.reviews).length;
+  const peerQuality=reviewStats(rows,s.reviews,phase==="complete"&&!s.closedByTeacher);
   return {room,students:roster,student:roster[0],responses:i<2?[]:rows.slice(sent?0:1),mine:sent?[rows[0]]:[],paragraph:room.paragraphs[0],
    scores:rows.map((x,k)=>({response_id:x.id,score:s.scores[k]})).slice(sent?0:1),
    summaryScores:i>=9?rows.map((x,k)=>({summary_id:x.id,score:s.finals[k]})):[],
    summaries:i<7?[]:rows.slice(written?0:1),summary:written?rows[0]:null,
    myVotes:s.votes,eligibleToVote:true,exemplars,results,voteProgress:{expected:6,completed:s.votes.length===3||i>4?6:5,submitted:i>4?18:15+s.votes.length},
-   peerQuality:{average:3.4,received:i===9?30:25+ratings,expected:30,summaries:[]},peerReviews,
-   peerFeedback:{received:5,expected:5,counts:[0,0,2,3]},releasedScores:released?[{round_index:0,score:s.scores[0]}]:[],releasedSummaryScore:finalReleased?s.finals[0]:null,
+   peerQuality,peerReviews,
+   peerFeedback:phase==="complete"?peerQuality.summaries[0]:null,releasedScores:released?[{round_index:0,score:s.scores[0]}]:[],releasedSummaryScore:finalReleased?s.finals[0]:null,
    joinUrl:link,qrDataUrl:"data:image/png;base64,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"};
  }
  function api(path,options={}){
@@ -61,6 +86,7 @@ export function showcase({practicePassage,render,install}){
   if(path.endsWith("/join"))return session;
   const id=Number(path.split("/").pop());
   if(path.endsWith("/control")){
+    if(p.action==="finish")s.closedByTeacher=true;
     const target={start:2,end:3,reopen:2,vote:4,skip:7,results:5,share:6,next:7,reviewSummaries:8,finish:9}[p.action];
     if(target!=null)scene.go(target,false);
     return {};
@@ -86,6 +112,7 @@ export function showcase({practicePassage,render,install}){
  createGuide(host,3,steps,async current=>{
   scene=current;
   if(s?.generation!==scene.generation)s=reset(scene.generation);
+  if(phases[current.i]!=="complete")s.closedByTeacher=false;
   await render();
   if(scene!==current||scene.i!==0)return;
   if(scene.student)document.getElementById("nickname").value="Maya";
