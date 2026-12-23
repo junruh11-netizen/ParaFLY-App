@@ -262,6 +262,15 @@ const criterionLabels = {
 };
 const criteriaGuide = () =>
   `<aside class="criteria-guide" aria-label="ParaFLY Check"><b>ParaFLY Check</b><span>✓ Keep the same number of facts</span><span>✓ Keep names, dates, numbers, and important information accurate</span><span>✓ Keep the same meaning</span><span>✓ Use new wording</span><span>✓ Change the sentence structure</span><span>✓ Keep the same feeling and stay focused on the same information</span><span>✓ Don’t add opinions, bias, or new ideas</span><span>✓ Keep it clear and concise</span></aside>`;
+const speakerPrompt = "Explain why the winning ParaFLY meets the criteria and identify one thing that could make it stronger.";
+function winnerDirections(phase, selected) {
+  if (phase === "results") {
+    return `<div class="tps"><b>Think · Pair · Share</b><div class="timer" id="clock">0:45</div><p>Which criteria does the winning ParaFLY meet? What’s one way to make it stronger?</p></div>`;
+  }
+  return selected
+    ? `<h2>You’ve been selected!</h2><p>${speakerPrompt}</p>`
+    : `<h2>Listen to the speakers</h2><p>Listen for one thing the winning ParaFLY does well and one way it could improve.</p>`;
+}
 const criterionSummary = (rows, responseId) =>
   rows
     .filter((x) => x.response_id === responseId)
@@ -830,7 +839,11 @@ async function studentPageV2(id) {
         const counts = new Map(s.results.map((x) => [x.response_id, x.votes])),
           top = s.exemplars.find((x) => x.id === r.winnerResponseId),
           sharers = (r.shareStudentIds || []).includes(s.student.id);
-        body = `<div class="card winner-card"><span class="pill">CLASS WINNER</span><h2>Does this ParaFLY meet the criteria?</h2><div class="passage">${esc(s.paragraph)}</div>${top ? `<div class="response selected"><b>${counts.get(top.id) || 0} votes</b><p>${esc(top.response_text)}</p></div>` : ""}${criteriaGuide()}${r.phase === "results" ? `<div class="tps"><b>Think · Pair · Share</b><div class="timer" id="clock">0:45</div><p>Explain how the winner does—or does not—meet the ParaFLY Check.</p></div>` : `<div class="share-callout"><h2>${sharers ? "You were selected to share!" : "Listen to the selected speakers."}</h2></div>`}</div>`;
+        body = `<div class="card winner-card"><span class="pill">CLASS WINNER</span>
+          ${winnerDirections(r.phase, sharers)}
+          <div class="passage">${esc(s.paragraph)}</div>
+          ${top ? `<div class="response selected"><b>${counts.get(top.id) || 0} votes</b><p>${esc(top.response_text)}</p></div>` : ""}
+          ${criteriaGuide()}</div>`;
       }
       if (r.phase === "summary")
         body = `<div class="card"><span class="pill">FINAL OWNERSHIP TASK</span><h2>Bring your thinking together</h2>${criteriaGuide()}${s.summary ? `<div class="response selected"><b>Final summary sent</b><p>${esc(s.summary.summary_text)}</p></div>` : `<form id="summaryForm"><textarea id="summaryAnswer" required minlength="20" maxlength="5000" placeholder="Write a summary with at least three facts..."></textarea><label class="confirm"><input id="threeFacts" type="checkbox" required> My summary includes at least three accurate facts.</label><p id="err"></p><button class="btn orange">Submit final summary</button></form>`}</div>`;
@@ -1206,7 +1219,10 @@ async function studentPageV3(id) {
         const counts = new Map(s.results.map((x) => [x.response_id, x.votes])),
           top = s.exemplars.find((x) => x.id === r.winnerResponseId),
           sharer = (r.shareStudentIds || []).includes(s.student.id);
-        body = `<div class="card winner-card"><span class="pill">CLASS WINNER</span><h2>Does this ParaFLY meet the criteria?</h2>${top ? `<div class="response selected"><b>${counts.get(top.id) || 0} votes</b><p>${esc(top.response_text)}</p></div>` : ""}${criteriaGuide()}${scoreNotice}${r.phase === "results" ? `<div class="tps"><b>Think · Pair · Share</b><div class="timer" id="clock">0:45</div><p>Explain how the winner does—or does not—meet the ParaFLY Check.</p></div>` : `<div class="share-callout"><h2>${sharer ? "You were selected to share!" : "Listen to the selected speakers."}</h2></div>`}</div>`;
+        body = `<div class="card winner-card"><span class="pill">CLASS WINNER</span>
+          ${winnerDirections(r.phase, sharer)}
+          ${top ? `<div class="response selected"><b>${counts.get(top.id) || 0} votes</b><p>${esc(top.response_text)}</p></div>` : ""}
+          ${criteriaGuide()}${scoreNotice}</div>`;
       }
       if (r.phase === "summary")
         body = `${timer}<div class="card"><span class="pill">FINAL OWNERSHIP TASK</span><h2>Bring it all together</h2>${summaryGuide(r)}${s.summary ? `<div class="response selected"><b>Final response sent</b><p>${esc(s.summary.summary_text)}</p></div><button class="btn secondary" id="unsubmitSummary">Unsubmit &amp; edit</button>${s.releasedSummaryScore != null ? `<aside class="released-score"><span>TEACHER SCORE</span><b>${s.releasedSummaryScore}/10</b><p>Only you can see this score.</p></aside>` : '<p class="score-waiting">Your teacher grade is hidden until your teacher releases it.</p>'}` : `<form id="summaryForm"><textarea id="summaryAnswer" required minlength="20" maxlength="5000" placeholder="Write your final paragraph..."></textarea><label class="confirm"><input id="threeFacts" type="checkbox" required> ${taskType(r)==="narrative" ? "My paragraph meets the narrative task and assigned perspective." : "My paragraph includes at least three accurate supporting facts or details."}</label><p id="err"></p><button class="btn orange">Submit final response</button></form>`}</div>`;
@@ -1516,7 +1532,7 @@ async function teacherPageV3(id) {
       const winnerPanel = ["results","sharing"].includes(r.phase) && winningResponse
         ? `<section class="card winner-panel"><span class="section-label">WINNING PARAGRAPH · PASSAGE ${r.currentRound + 1}</span><h2>${esc(winningResponse.display_name)}</h2><p class="passage">${esc(winningResponse.response_text)}</p></section>` : "";
       const sharerPanel = r.phase === "sharing"
-        ? `<section class="card selected-sharers"><span class="section-label">SELECTED TO SHARE</span><h2>${selectedSharers.length ? selectedSharers.map((x) => esc(x.display_name)).join(" and ") : "Selecting students…"}</h2><p>These two students share their thinking aloud before the class moves on.</p></section>`
+        ? `<section class="card selected-sharers"><span class="section-label">SELECTED TO SHARE</span><h2>${selectedSharers.length ? selectedSharers.map((x) => esc(x.display_name)).join(" and ") : "Selecting students…"}</h2><p>${speakerPrompt}</p></section>`
         : "";
       const releaseReminder = r.phase === "sharing" && !released
         ? `<section class="card release-reminder"><div><span class="section-label">OPTIONAL</span><h2>Release Passage ${r.currentRound + 1} scores</h2><p>You can keep grades private and continue, or release them to students.</p></div><button class="btn orange" id="releaseScores" ${scored.length ? "" : "disabled"}>Release scores</button></section>`
@@ -1540,8 +1556,8 @@ async function teacherPageV3(id) {
         writing: "Score as responses arrive. End writing when the class is ready to compare.",
         review: ballotStatus,
         voting: "Each student chooses the stronger response in three matchups.",
-        results: "Give partners time to explain why the winning response works.",
-        sharing: "Hear both students, then open the "+nextDestination+".",
+        results: "Ask partners which criteria the winning ParaFLY meets and how they could make it stronger.",
+        sharing: "Ask each speaker for one strength and one improvement to the winning ParaFLY. Then open the "+nextDestination+".",
         summary: "Students use at least three facts from memory. Start peer ratings when they finish.",
         summary_review: "Students rate each other’s writing. Finish to reveal the feedback.",
         complete: "Release grades when ready or export the class work."
